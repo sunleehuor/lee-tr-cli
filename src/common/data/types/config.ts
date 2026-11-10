@@ -1,6 +1,6 @@
 import { LanguageCode } from './lang';
 
-export type TConfigType = 'module' | 'json' | 'commonjs';
+export type TConfigType = 'module' | 'json' | 'commonjs' | 'yaml' | 'yml';
 
 export interface IConfig {
   type: TConfigType;

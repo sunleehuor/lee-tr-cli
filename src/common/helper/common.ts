@@ -1,7 +1,7 @@
 import path from 'path';
 import constant from '../data/constant';
 import { IConfig } from '../data/types/config';
-import { getBackupFilePath, isFileExisting, writeFile } from './file';
+import { getBackupFilePath, isFileExisting, readJsonFile, writeFile } from './file';
 import { loggerError, loggerWarning } from './logger';
 
 export function objectKey(text: string): string {
@@ -51,7 +51,10 @@ export async function cleanup(config: IConfig, reason: string): Promise<void> {
 
       let text: any = undefined;
       try {
-        text = (await import(backupPath))?.default;
+        text = readJsonFile(backupPath);
+        if (!text) {
+          text = (await import(backupPath))?.default;
+        }
       } catch {}
 
       if (text) {

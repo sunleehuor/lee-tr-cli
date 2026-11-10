@@ -25,7 +25,7 @@ flowchart TD
     TCmd --> TempBackup["Backup to os.tmpdir()"]
     TempBackup --> MaskVars["maskVariables() & bing-translate-api"]
     MaskVars --> DeepMerge["deepMerge() into Locale AST"]
-    DeepMerge --> FileWrite["Write Files (.ts / .js / .json)"]
+    DeepMerge --> FileWrite["Write Files (.ts / .js / .json / .yaml / .yml)"]
 ```
 
 ---
@@ -51,7 +51,7 @@ For commands requiring an existing configuration (`t`, `add`, `check`, `sync`), 
 }
 ```
 
-- **`type`**: `'module'` (ESM TypeScript `export default`), `'commonjs'` (`module.exports =`), or `'json'`.
+- **`type`**: `'module'` (ESM TypeScript `export default`), `'commonjs'` (`module.exports =`), `'json'`, or `'yaml'` / `'yml'`.
 - **`defaultLocale`**: Reference/source language code for translations.
 - **`locales`**: Array of targets with language code and filename.
 - **`localePath`**: Target directory relative to project root.
@@ -64,7 +64,7 @@ For commands requiring an existing configuration (`t`, `add`, `check`, `sync`), 
 Bootstraps a brand-new translation setup without needing an existing configuration.
 
 - **Interactive Wizard**:
-  - Prompts for format type (`module`, `json`, `commonjs`).
+  - Prompts for format type (`module`, `json`, `commonjs`, `yaml`).
   - Prompts for directory path (default `src/locales`).
   - Prompts for default language code (default `en`).
   - Prompts for target language codes (e.g. `km, ja, fr`).

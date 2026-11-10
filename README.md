@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Automate multi-language translations and locale synchronization in seconds.</strong><br>
-  Built for modern web apps, CLI tools, and backend services. Supports <strong>TypeScript (ES Modules)</strong>, <strong>JSON</strong>, and <strong>CommonJS</strong>.
+  Built for modern web apps, CLI tools, mobile apps, and backend services. Supports <strong>TypeScript (ES Modules)</strong>, <strong>JSON</strong>, <strong>CommonJS</strong>, and <strong>YAML (.yaml / .yml)</strong>.
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 - **Translate from Clipboard**: Copy any phrase and run `lee-tr t <key>` to automatically translate and append to all target languages.
 - **Smart Key Sync**: Run `lee-tr sync` to detect and translate only missing keys without overwriting existing translations.
 - **Token Protection**: Preserves template interpolation variables like `{userName}`, `{{count}}`, and HTML tags without mangling.
-- **Native TypeScript Support**: Seamlessly works with `export default` in `.ts` files, standard `.json`, or `module.exports` in `.js`.
+- **Universal Format Support**: Seamlessly works with TypeScript `export default` in `.ts`, standard `.json`, CommonJS `module.exports` in `.js`, and modern **YAML** (`.yaml` / `.yml`).
 - **Atomic Rollback**: Automatic snapshot backups prevent file corruption if network fails or process terminates.
 
 ---
@@ -64,14 +64,18 @@ npx lee-tr init
 ```
 
 The wizard will prompt you:
-1. **Format Type**: `module` (TypeScript `.ts`), `json`, or `commonjs` (`.js`)
+1. **Format Type**: `module` (TypeScript `.ts`), `json`, `commonjs` (`.js`), or `yaml` (`.yaml` / `.yml`)
 2. **Directory**: e.g., `src/locales`
 3. **Primary Language**: e.g., `en`
 4. **Target Languages**: e.g., `km, ja, fr`
 
 *(Or initialize non-interactively using flags)*:
 ```bash
+# TypeScript (.ts)
 npx lee-tr init --yes --type=module --localePath=src/locales --defaultLocale=en --locales=km,ja
+
+# YAML (.yaml)
+npx lee-tr init --yes --type=yaml --localePath=locales --defaultLocale=en --locales=km,ja,fr
 ```
 
 This generates:
@@ -109,6 +113,19 @@ export const resources = {
 import en from './locales/en.json';
 import km from './locales/km.json';
 ```
+
+#### C. In YAML / Flutter / Ruby / next-intl Projects (`type: "yaml"` or `"yml"`)
+```yaml
+# locales/en.yaml
+common:
+  greeting: Hello
+  welcome: Welcome to our application
+user:
+  profile:
+    title: User Profile for {name}
+    notifications: You have {{count}} unread messages
+```
+Parse easily using standard YAML loaders (`yaml`, `js-yaml`, Flutter `l10n.yaml`, or Ruby `I18n`).
 
 ---
 
@@ -219,7 +236,7 @@ The configuration file is stored at `lee-tr/config.json`:
 
 | Field | Type | Description | Allowed Values |
 | :--- | :--- | :--- | :--- |
-| `type` | `string` | File format generated on disk. | `"module"` (`.ts`), `"json"` (`.json`), `"commonjs"` (`.js`) |
+| `type` | `string` | File format generated on disk. | `"module"` (`.ts`), `"json"` (`.json`), `"commonjs"` (`.js`), `"yaml"` (`.yaml`), `"yml"` (`.yml`) |
 | `defaultLocale` | `string` | Source language code used for sync and clipboard translation. | Any valid code (e.g. `"en"`, `"fr"`, `"ja"`) |
 | `locales` | `Array` | List of configured languages. Each item has `{ "lang": "...", "file": "..." }`. | Non-empty array |
 | `localePath` | `string` | Directory path relative to project root where translation files live. | e.g. `"src/locales"`, `"locales"` |

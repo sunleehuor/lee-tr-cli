@@ -21,6 +21,10 @@ export async function startInitApp(): Promise<void> {
 
   // Parse flags or defaults
   let selectedType: TConfigType = (getValueOfCommand('--type') as TConfigType) || 'module';
+  if (selectedType && !['module', 'json', 'commonjs', 'yaml', 'yml'].includes(selectedType)) {
+    loggerWarning(`Invalid --type "${selectedType}". Defaulting to "module".`);
+    selectedType = 'module';
+  }
   let localeDirectory: string = getValueOfCommand('--localePath') || 'src/locales';
   let defaultLang: LanguageCode = (getValueOfCommand('--defaultLocale') as LanguageCode) || 'en';
   let targetLangsRaw: string = getValueOfCommand('--locales') || 'km';
@@ -35,10 +39,10 @@ export async function startInitApp(): Promise<void> {
     try {
       console.log('\n🚀 Welcome to lee-tr-cli Setup Wizard\n');
 
-      const answerType = await rl.question('? Translation file format [module (TS) / json / commonjs (JS)] (default: module): ');
+      const answerType = await rl.question('? Translation file format [module (TS) / json / commonjs (JS) / yaml] (default: module): ');
       if (answerType.trim()) {
         const normalized = answerType.trim().toLowerCase();
-        if (['module', 'json', 'commonjs'].includes(normalized)) {
+        if (['module', 'json', 'commonjs', 'yaml', 'yml'].includes(normalized)) {
           selectedType = normalized as TConfigType;
         } else {
           loggerWarning(`Invalid format "${answerType}". Defaulting to "module".`);

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import YAML from 'yaml';
 import { loggerError } from './logger';
 import sampleDefaultJson from '../data/sample/defaultJson.json';
 import sampleDefaultModule from '../data/sample/defaultModule';
@@ -16,6 +17,24 @@ export function readJsonFile(filePath: string): any {
     return JSON.parse(res || '{}');
   } catch (e: any) {
     loggerError(`Failed to read JSON file at "${filePath}": ${e?.message}`);
+    return undefined;
+  }
+}
+
+/**
+ * Safely reads and parses a YAML file without executing arbitrary code.
+ */
+export function readYamlFile(filePath: string): any {
+  try {
+    const res = fs.readFileSync(filePath, {
+      encoding: 'utf8',
+    });
+    const parsed = YAML.parse(res, {
+      schema: 'core',
+    });
+    return parsed || {};
+  } catch (e: any) {
+    loggerError(`Failed to read YAML file at "${filePath}": ${e?.message}`);
     return undefined;
   }
 }
@@ -48,6 +67,7 @@ export async function getSampleFile(type: TConfigType = 'json'): Promise<any> {
     if (type === 'json') return sampleDefaultJson;
     if (type === 'commonjs') return sampleDefaultCommon;
     if (type === 'module') return sampleDefaultModule;
+    if (type === 'yaml' || type === 'yml') return {};
     return undefined;
   } catch {
     return undefined;
@@ -63,6 +83,11 @@ export async function writeFile(type: TConfigType = 'json', targetPath: string, 
       content = `export default ${JSON.stringify(text || {}, null, constant.FORMAT.SPACE)}`;
     } else if (type === 'commonjs') {
       content = `module.exports = ${JSON.stringify(text || {}, null, constant.FORMAT.SPACE)}`;
+    } else if (type === 'yaml' || type === 'yml') {
+      content = YAML.stringify(text || {}, {
+        indent: constant.FORMAT.SPACE,
+        lineWidth: 0,
+      });
     } else {
       throw new Error(`Invalid write file type`);
     }
@@ -118,6 +143,10 @@ export function getLocaleExtension(type: TConfigType = 'json'): string {
       return 'js';
     case 'module':
       return 'ts';
+    case 'yaml':
+      return 'yaml';
+    case 'yml':
+      return 'yml';
     default:
       return 'json';
   }

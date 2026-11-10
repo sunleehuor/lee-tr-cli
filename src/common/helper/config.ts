@@ -27,7 +27,7 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
     return false;
   }
 
-  const validTypes = ['commonjs', 'module', 'json'];
+  const validTypes = ['commonjs', 'module', 'json', 'yaml', 'yml'];
   if (!validTypes.includes(config.type)) {
     loggerError(`Configuration error: "type" must be one of: ${validTypes.join(', ')}.`);
     return false;
@@ -67,7 +67,8 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
       const isMatch =
         (config.type === 'json' && locale.file.endsWith('.json')) ||
         (config.type === 'commonjs' && (locale.file.endsWith('.js') || locale.file.endsWith('.cjs'))) ||
-        (config.type === 'module' && (locale.file.endsWith('.ts') || locale.file.endsWith('.js') || locale.file.endsWith('.mjs')));
+        (config.type === 'module' && (locale.file.endsWith('.ts') || locale.file.endsWith('.js') || locale.file.endsWith('.mjs'))) ||
+        ((config.type === 'yaml' || config.type === 'yml') && (locale.file.endsWith('.yaml') || locale.file.endsWith('.yml')));
 
       if (!isMatch) {
         loggerError(`File format mismatch: File "${locale.file}" does not match configured type "${config.type}".`);

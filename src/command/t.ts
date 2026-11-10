@@ -10,7 +10,7 @@ import {
   removeSpaceAndSpecialChar,
   textToNestedObject,
 } from '../common/helper/common';
-import { getBackupFilePath, getSampleFile, writeFile, writeTempFile } from '../common/helper/file';
+import { getBackupFilePath, getSampleFile, readJsonFile, readYamlFile, writeFile, writeTempFile } from '../common/helper/file';
 import { getClipBoardy } from '../common/helper/inject';
 import { logger, loggerError, loggerWarning } from '../common/helper/logger';
 import { getTranslate } from '../common/helper/translate';
@@ -58,7 +58,13 @@ export async function startTApp(configJson: IConfig): Promise<void> {
       const filePath = path.join(process.cwd(), configJson.localePath, locale.file);
       let text = undefined;
       try {
-        text = (await import(filePath))?.default;
+        if (configJson.type === 'json') {
+          text = readJsonFile(filePath);
+        } else if (configJson.type === 'yaml' || configJson.type === 'yml') {
+          text = readYamlFile(filePath);
+        } else {
+          text = (await import(filePath))?.default;
+        }
       } catch {}
 
       const backupPath = getBackupFilePath(locale.lang);
