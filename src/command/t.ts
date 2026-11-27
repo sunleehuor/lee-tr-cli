@@ -122,7 +122,7 @@ export async function startTApp(configJson: IConfig): Promise<void> {
   for (const [fileName, fileContent] of Object.entries(translate)) {
     try {
       const writePath = path.join(process.cwd(), configJson.localePath, fileName);
-      await writeFile(configJson.type, writePath, fileContent);
+      await writeFile(configJson.type, writePath, fileContent, configJson.style);
     } catch (e: any) {
       loggerError(`Failed saving "${fileName}": ${e?.message}`);
       await cleanup(configJson, 'ROLLBACK');

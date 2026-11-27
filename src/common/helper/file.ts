@@ -6,7 +6,7 @@ import { loggerError } from './logger';
 import sampleDefaultJson from '../data/sample/defaultJson.json';
 import sampleDefaultModule from '../data/sample/defaultModule';
 import sampleDefaultCommon from '../data/sample/defaultCommon';
-import { IPackageJson, IPackageJsonConfig, TConfigType } from '../data/types/config';
+import { IConfigStyle, IPackageJson, IPackageJsonConfig, TConfigType, TEndOfLineStyle } from '../data/types/config';
 import constant from '../data/constant';
 
 export function readJsonFile(filePath: string): any {
@@ -74,23 +74,151 @@ export async function getSampleFile(type: TConfigType = 'json'): Promise<any> {
   }
 }
 
-export async function writeFile(type: TConfigType = 'json', targetPath: string, text: Record<any, any>): Promise<void> {
+const JS_IDENTIFIER_REGEX = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
+
+/**
+ * Formats a JS/TS string literal using either single or double quotes with proper escaping.
+ */
+function formatJsString(value: string, quote: 'single' | 'double'): string {
+  const jsonQuoted = JSON.stringify(value);
+  if (quote === 'double') {
+    return jsonQuoted;
+  }
+  const inner = jsonQuoted
+    .slice(1, -1)
+    .replace(/\\(.)/g, (_, ch) => (ch === '"' ? '"' : `\\${ch}`))
+    .replace(/'/g, "\\'");
+  return `'${inner}'`;
+}
+
+/**
+ * Recursively serializes a JS/TS value according to the configured quote and indentation style.
+ */
+function formatJsObject(value: any, style: IConfigStyle, depth = 0): string {
+  const indentSize = style.indent ?? constant.FORMAT.SPACE;
+  const keyQuote = style.keyQuote ?? 'double';
+  const valueQuote = style.valueQuote ?? 'double';
+  const useTrailingComma = style.trailingComma === 'es5' || style.trailingComma === 'all';
+  const trailing = useTrailingComma ? ',' : '';
+
+  if (value === null || typeof value === 'boolean' || typeof value === 'number') {
+    return String(value);
+  }
+  if (typeof value === 'string') {
+    return formatJsString(value, valueQuote);
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '[]';
+    const childIndent = ' '.repeat((depth + 1) * indentSize);
+    const closingIndent = ' '.repeat(depth * indentSize);
+    const items = value.map((item) => {
+      const serialized =
+        item === undefined || typeof item === 'function' || typeof item === 'symbol'
+          ? 'null'
+          : formatJsObject(item, style, depth + 1);
+      return `${childIndent}${serialized}`;
+    });
+    return `[\n${items.join(',\n')}${trailing}\n${closingIndent}]`;
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value).filter(
+      ([, v]) => v !== undefined && typeof v !== 'function' && typeof v !== 'symbol'
+    );
+    if (entries.length === 0) return '{}';
+    const childIndent = ' '.repeat((depth + 1) * indentSize);
+    const closingIndent = ' '.repeat(depth * indentSize);
+    const lines = entries.map(([k, v]) => {
+      let formattedKey: string;
+      if (keyQuote === 'none' && JS_IDENTIFIER_REGEX.test(k)) {
+        formattedKey = k;
+      } else {
+        const fallbackQuote = keyQuote === 'single' ? 'single' : 'double';
+        formattedKey = formatJsString(k, fallbackQuote);
+      }
+      return `${childIndent}${formattedKey}: ${formatJsObject(v, style, depth + 1)}`;
+    });
+    return `{\n${lines.join(',\n')}${trailing}\n${closingIndent}}`;
+  }
+  return 'undefined';
+}
+
+/**
+ * Normalizes line endings in generated content according to `style.endOfLine`.
+ */
+async function applyEndOfLine(content: string, endOfLine: TEndOfLineStyle | undefined, targetPath: string): Promise<string> {
+  if (!endOfLine) return content;
+
+  let targetEol = '\n';
+  if (endOfLine === 'crlf') {
+    targetEol = '\r\n';
+  } else if (endOfLine === 'cr') {
+    targetEol = '\r';
+  } else if (endOfLine === 'auto') {
+    try {
+      const existing = await fs.promises.readFile(targetPath, 'utf8');
+      const match = existing.match(/\r\n|\r|\n/);
+      if (match) targetEol = match[0];
+    } catch {
+      // New file or unreadable: default to '\n'
+    }
+  }
+
+  return content.replace(/\r\n|\r|\n/g, targetEol);
+}
+
+export async function writeFile(
+  type: TConfigType = 'json',
+  targetPath: string,
+  text: Record<any, any>,
+  style?: IConfigStyle
+): Promise<void> {
   try {
     let content = '';
+    const indent = style?.indent ?? constant.FORMAT.SPACE;
+    const hasCustomJsStyle = Boolean(
+      style &&
+        (style.keyQuote ||
+          style.valueQuote ||
+          style.indent !== undefined ||
+          (style.trailingComma && style.trailingComma !== 'none'))
+    );
+
     if (type === 'json') {
-      content = JSON.stringify(text || {}, null, constant.FORMAT.SPACE);
+      content = JSON.stringify(text || {}, null, indent);
     } else if (type === 'module') {
-      content = `export default ${JSON.stringify(text || {}, null, constant.FORMAT.SPACE)}`;
+      const serialized = hasCustomJsStyle
+        ? formatJsObject(text || {}, style!)
+        : JSON.stringify(text || {}, null, constant.FORMAT.SPACE);
+      content = `export default ${serialized}`;
     } else if (type === 'commonjs') {
-      content = `module.exports = ${JSON.stringify(text || {}, null, constant.FORMAT.SPACE)}`;
+      const serialized = hasCustomJsStyle
+        ? formatJsObject(text || {}, style!)
+        : JSON.stringify(text || {}, null, constant.FORMAT.SPACE);
+      content = `module.exports = ${serialized}`;
     } else if (type === 'yaml' || type === 'yml') {
-      content = YAML.stringify(text || {}, {
-        indent: constant.FORMAT.SPACE,
+      const yamlOptions: YAML.ToStringOptions = {
+        indent,
         lineWidth: 0,
-      });
+      };
+      if (style?.keyQuote === 'single') {
+        yamlOptions.defaultKeyType = 'QUOTE_SINGLE';
+      } else if (style?.keyQuote === 'double') {
+        yamlOptions.defaultKeyType = 'QUOTE_DOUBLE';
+      } else if (style?.keyQuote === 'none') {
+        yamlOptions.defaultKeyType = 'PLAIN';
+      }
+      if (style?.valueQuote === 'single') {
+        yamlOptions.defaultStringType = 'QUOTE_SINGLE';
+        yamlOptions.singleQuote = true;
+      } else if (style?.valueQuote === 'double') {
+        yamlOptions.defaultStringType = 'QUOTE_DOUBLE';
+        yamlOptions.singleQuote = false;
+      }
+      content = YAML.stringify(text || {}, yamlOptions);
     } else {
       throw new Error(`Invalid write file type`);
     }
+    content = await applyEndOfLine(content, style?.endOfLine, targetPath);
     await fs.promises.writeFile(targetPath, content, 'utf8');
   } catch (e: any) {
     throw new Error(`Write file failed for "${targetPath}": ${e?.message}`);

@@ -60,7 +60,7 @@ export async function cleanup(config: IConfig, reason: string): Promise<void> {
       if (text) {
         const textJson = text && typeof text === 'object' ? text : {};
         const destPath = path.join(process.cwd(), config.localePath, locale.file);
-        await writeFile(config.type, destPath, textJson);
+        await writeFile(config.type, destPath, textJson, config.style);
       }
     }
     loggerWarning(`Cleanup triggered (reason: ${reason}). Restored locale files from snapshot.`);

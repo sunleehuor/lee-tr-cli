@@ -2,7 +2,15 @@ import fs from 'fs';
 import path from 'path';
 import readline from 'readline/promises';
 import constant from '../common/data/constant';
-import { IConfig, TConfigType } from '../common/data/types/config';
+import {
+  IConfig,
+  IConfigStyle,
+  TConfigType,
+  TEndOfLineStyle,
+  TKeyQuoteStyle,
+  TTrailingCommaStyle,
+  TValueQuoteStyle,
+} from '../common/data/types/config';
 import { LANGUAGE_CODES, LanguageCode } from '../common/data/types/lang';
 import { getValueOfCommand } from '../common/helper/command';
 import { getLocaleExtension, isFileExisting, isFileExistingSync, resolveConfigPath, writeFile } from '../common/helper/file';
@@ -28,6 +36,55 @@ export async function startInitApp(): Promise<void> {
   let localeDirectory: string = getValueOfCommand('--localePath') || 'src/locales';
   let defaultLang: LanguageCode = (getValueOfCommand('--defaultLocale') as LanguageCode) || 'en';
   let targetLangsRaw: string = getValueOfCommand('--locales') || 'km';
+
+  // Optional style flags
+  const styleConfig: IConfigStyle = {};
+  const keyQuoteFlag = getValueOfCommand('--keyQuote');
+  if (keyQuoteFlag) {
+    const normalizedKeyQuote = keyQuoteFlag.trim().toLowerCase();
+    if (['single', 'double', 'none'].includes(normalizedKeyQuote)) {
+      styleConfig.keyQuote = normalizedKeyQuote as TKeyQuoteStyle;
+    } else {
+      loggerWarning(`Invalid --keyQuote "${keyQuoteFlag}". Allowed values: single, double, none.`);
+    }
+  }
+  const valueQuoteFlag = getValueOfCommand('--valueQuote');
+  if (valueQuoteFlag) {
+    const normalizedValueQuote = valueQuoteFlag.trim().toLowerCase();
+    if (['single', 'double'].includes(normalizedValueQuote)) {
+      styleConfig.valueQuote = normalizedValueQuote as TValueQuoteStyle;
+    } else {
+      loggerWarning(`Invalid --valueQuote "${valueQuoteFlag}". Allowed values: single, double.`);
+    }
+  }
+  const indentFlag = getValueOfCommand('--indent');
+  if (indentFlag !== undefined) {
+    const parsedIndent = Number(indentFlag);
+    if (Number.isInteger(parsedIndent) && parsedIndent >= 1 && parsedIndent <= 8) {
+      styleConfig.indent = parsedIndent;
+    } else {
+      loggerWarning(`Invalid --indent "${indentFlag}". Must be an integer between 1 and 8.`);
+    }
+  }
+  const trailingCommaFlag = getValueOfCommand('--trailingComma');
+  if (trailingCommaFlag) {
+    const normalizedTrailing = trailingCommaFlag.trim().toLowerCase();
+    if (['none', 'es5', 'all'].includes(normalizedTrailing)) {
+      styleConfig.trailingComma = normalizedTrailing as TTrailingCommaStyle;
+    } else {
+      loggerWarning(`Invalid --trailingComma "${trailingCommaFlag}". Allowed values: none, es5, all.`);
+    }
+  }
+  const endOfLineFlag = getValueOfCommand('--endOfLine');
+  if (endOfLineFlag) {
+    const normalizedEol = endOfLineFlag.trim().toLowerCase();
+    if (['lf', 'crlf', 'cr', 'auto'].includes(normalizedEol)) {
+      styleConfig.endOfLine = normalizedEol as TEndOfLineStyle;
+    } else {
+      loggerWarning(`Invalid --endOfLine "${endOfLineFlag}". Allowed values: lf, crlf, cr, auto.`);
+    }
+  }
+  const activeStyle = Object.keys(styleConfig).length > 0 ? styleConfig : undefined;
 
   // Interactive prompts if running in interactive terminal and --yes was not passed
   if (process.stdin.isTTY && !isYes) {
@@ -105,7 +162,7 @@ export async function startInitApp(): Promise<void> {
   const defaultFileName = `${defaultLang}.${extension}`;
   const defaultFilePath = path.join(fullLocaleDir, defaultFileName);
   try {
-    await writeFile(selectedType, defaultFilePath, starterContent);
+    await writeFile(selectedType, defaultFilePath, starterContent, activeStyle);
     logger(`Created starter reference locale: ${defaultFileName}`);
   } catch (e: any) {
     loggerError(`Failed to write starter locale file: ${e?.message}`);
@@ -124,7 +181,7 @@ export async function startInitApp(): Promise<void> {
     const targetFileName = `${targetLang}.${extension}`;
     const targetFilePath = path.join(fullLocaleDir, targetFileName);
     try {
-      await writeFile(selectedType, targetFilePath, {});
+      await writeFile(selectedType, targetFilePath, {}, activeStyle);
       localesConfig.push({
         lang: targetLang,
         file: targetFileName,
@@ -144,6 +201,7 @@ export async function startInitApp(): Promise<void> {
       defaultLocale: defaultLang,
       locales: localesConfig,
       localePath: localeDirectory,
+      ...(activeStyle ? { style: activeStyle } : {}),
     };
 
     await fs.promises.writeFile(configPath, JSON.stringify(configPayload, null, constant.FORMAT.SPACE), 'utf8');

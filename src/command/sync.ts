@@ -125,7 +125,7 @@ export async function startSyncApp(configJson: IConfig): Promise<void> {
 
     // Write updated target locale file
     try {
-      await writeFile(configJson.type, targetFilePath, targetData);
+      await writeFile(configJson.type, targetFilePath, targetData, configJson.style);
       logger(`Synchronized ${missingItems.length} key(s) into "${targetLocale.file}" ✅`);
       totalKeysAdded += missingItems.length;
     } catch (e: any) {

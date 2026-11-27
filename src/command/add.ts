@@ -81,7 +81,7 @@ export async function startAddApp(configJson: IConfig, configJsonPath: string): 
 
   // Write new locale file
   try {
-    await writeFile(configJson.type, newLocaleFilePath, translateNewLang);
+    await writeFile(configJson.type, newLocaleFilePath, translateNewLang, configJson.style);
   } catch (e: any) {
     loggerError(`Failed to write new locale file: ${e?.message}`);
     process.exit(1);
