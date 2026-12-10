@@ -23,6 +23,8 @@ export interface IConfig {
     file: string;
   }>;
   localePath: string;
+  /** Maximum character length of each dot-separated key segment. Defaults to 25. */
+  keyLength?: number;
   style?: IConfigStyle;
 }
 

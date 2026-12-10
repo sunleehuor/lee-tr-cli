@@ -158,6 +158,7 @@ Add shortcuts to your `package.json` scripts for team collaboration:
 3. `lee-tr` automatically:
    - Translates the clipboard text into all target languages (`km`, `ja`, etc.).
    - Converts `checkout.button.continue` into a nested object tree.
+   - Preserves camelCase key segments (`helloWorld` stays `helloWorld`), removes special characters, and limits each dot segment to `keyLength` (default `25`).
    - Deep-merges and updates all locale files on disk simultaneously!
 
 *(If you don't pass a key, `lee-tr t` automatically generates a clean camelCase key from your phrase!)*
@@ -228,7 +229,15 @@ The configuration file is stored at `lee-tr/config.json`:
     { "lang": "km", "file": "km.ts" },
     { "lang": "ja", "file": "ja.ts" }
   ],
-  "localePath": "src/locales"
+  "localePath": "src/locales",
+  "keyLength": 25,
+  "style": {
+    "keyQuote": "none",
+    "valueQuote": "single",
+    "indent": 2,
+    "trailingComma": "all",
+    "endOfLine": "auto"
+  }
 }
 ```
 
@@ -240,6 +249,21 @@ The configuration file is stored at `lee-tr/config.json`:
 | `defaultLocale` | `string` | Source language code used for sync and clipboard translation. | Any valid code (e.g. `"en"`, `"fr"`, `"ja"`) |
 | `locales` | `Array` | List of configured languages. Each item has `{ "lang": "...", "file": "..." }`. | Non-empty array |
 | `localePath` | `string` | Directory path relative to project root where translation files live. | e.g. `"src/locales"`, `"locales"` |
+| `keyLength` | `number` | *(Optional)* Maximum character length of each dot-separated key segment. Defaults to `25`. | Positive integer |
+| `style` | `object` | *(Optional)* Output formatting style for keys, values, indentation, commas, and line endings. | `{ keyQuote?, valueQuote?, indent?, trailingComma?, endOfLine? }` |
+
+### Style Options (`style`)
+
+| Option | Type | Default | Allowed Values | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyQuote` | `string` | `"double"` | `"single"`, `"double"`, `"none"` | Quote wrapper for object keys (`"none"` outputs unquoted keys like `greeting:` in TS/JS/YAML; invalid JS identifiers automatically fall back to quotes). |
+| `valueQuote` | `string` | `"double"` | `"single"`, `"double"` | Quote wrapper for string values (`'Hello'` vs `"Hello"`). |
+| `indent` | `number` | `2` | `1` – `8` | Number of spaces per indentation level. |
+| `trailingComma` | `string` | `"none"` | `"none"`, `"es5"`, `"all"` | Prettier-style trailing commas in multi-line JS/TS objects and arrays (`module` / `commonjs`). |
+| `endOfLine` | `string` | `"lf"` | `"lf"`, `"crlf"`, `"cr"`, `"auto"` | Line ending style (`"auto"` preserves the existing file's line ending, defaulting to LF for new files). |
+
+> [!NOTE]
+> For `"type": "json"`, the JSON specification strictly requires double quotes and no trailing commas, so `keyQuote`, `valueQuote`, and `trailingComma` overrides are ignored while `indent` and `endOfLine` are respected.
 
 ### Custom Config Location
 You can point to a custom configuration file in two ways:
@@ -259,7 +283,7 @@ You can point to a custom configuration file in two ways:
 
 | Command | Description | Common Flags |
 | :--- | :--- | :--- |
-| `lee-tr init` | Setup wizard to create config and initial locale files | `--yes`, `--type=...`, `--locales=...`, `--force` |
+| `lee-tr init` | Setup wizard to create config and initial locale files | `--yes`, `--type=...`, `--locales=...`, `--keyLength=...`, `--keyQuote=...`, `--valueQuote=...`, `--indent=...`, `--trailingComma=...`, `--endOfLine=...`, `--force` |
 | `lee-tr t [key]` | Translate clipboard content into all locales | `--filePath=...` |
 | `lee-tr sync [target]` | Compare and sync missing keys from default locale | `--dry-run`, `--filePath=...` |
 | `lee-tr add <locale>` | Translate full default locale into a brand-new language | `--filePath=...` |

@@ -17,7 +17,7 @@ import { getTranslate } from '../common/helper/translate';
 
 export async function startTApp(configJson: IConfig): Promise<void> {
   const clipboardy = await getClipBoardy();
-  const LIMIT_OF_TRANSLATE_KEYS = constant.LIMIT_OF_TRANSLATE_KEYS;
+  const keyLength = configJson.keyLength ?? constant.LIMIT_OF_TRANSLATE_KEYS;
   const defaultKeys = process.argv?.[3];
   let keys = '';
 
@@ -25,7 +25,7 @@ export async function startTApp(configJson: IConfig): Promise<void> {
   try {
     logger('Checking translation keys...');
     const rawKey = defaultKeys?.trim() ?? '';
-    const cleanKeys = removeSpaceAndSpecialChar(rawKey) || objectKey(await clipboardy.read());
+    const cleanKeys = removeSpaceAndSpecialChar(rawKey, keyLength) || objectKey(await clipboardy.read(), keyLength);
     keys = cleanKeys;
     logger('Translation keys verified.');
   } catch (e: any) {
@@ -40,9 +40,9 @@ export async function startTApp(configJson: IConfig): Promise<void> {
           text: keys,
         });
 
-    const afterSliceKey = defaultKeys ? afterTranslateKey : afterTranslateKey?.slice(0, LIMIT_OF_TRANSLATE_KEYS);
-    if (afterSliceKey) {
-      keys = afterSliceKey;
+    const sanitizedKey = removeSpaceAndSpecialChar(afterTranslateKey ?? keys, keyLength);
+    if (sanitizedKey) {
+      keys = sanitizedKey;
       logger(`Translation key: "${keys}"`);
     }
   } catch (e: any) {

@@ -39,6 +39,14 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
     return false;
   }
 
+  // Validate optional key length
+  if (config.keyLength !== undefined) {
+    if (typeof config.keyLength !== 'number' || !Number.isInteger(config.keyLength) || config.keyLength < 1) {
+      loggerError('Configuration error: "keyLength" must be a positive integer.');
+      return false;
+    }
+  }
+
   // Validate locales list
   if (!config.locales || !Array.isArray(config.locales) || config.locales.length === 0) {
     loggerError('Configuration error: "locales" must be a non-empty array.');

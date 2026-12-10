@@ -86,6 +86,18 @@ export async function startInitApp(): Promise<void> {
   }
   const activeStyle = Object.keys(styleConfig).length > 0 ? styleConfig : undefined;
 
+  // Optional key length (defaults to the constant value)
+  let keyLength = constant.LIMIT_OF_TRANSLATE_KEYS;
+  const keyLengthFlag = getValueOfCommand('--keyLength');
+  if (keyLengthFlag !== undefined) {
+    const parsedKeyLength = Number(keyLengthFlag);
+    if (Number.isInteger(parsedKeyLength) && parsedKeyLength >= 1) {
+      keyLength = parsedKeyLength;
+    } else {
+      loggerWarning(`Invalid --keyLength "${keyLengthFlag}". Must be a positive integer.`);
+    }
+  }
+
   // Interactive prompts if running in interactive terminal and --yes was not passed
   if (process.stdin.isTTY && !isYes) {
     const rl = readline.createInterface({
@@ -124,6 +136,18 @@ export async function startInitApp(): Promise<void> {
       const answerTargets = await rl.question('? Target languages (comma-separated, default: km): ');
       if (answerTargets.trim()) {
         targetLangsRaw = answerTargets.trim();
+      }
+
+      const answerKeyLength = await rl.question(
+        `? Maximum key length per dot segment (default: ${constant.LIMIT_OF_TRANSLATE_KEYS}): `
+      );
+      if (answerKeyLength.trim()) {
+        const parsedKeyLength = Number(answerKeyLength.trim());
+        if (Number.isInteger(parsedKeyLength) && parsedKeyLength >= 1) {
+          keyLength = parsedKeyLength;
+        } else {
+          loggerWarning(`Invalid key length "${answerKeyLength}". Must be a positive integer.`);
+        }
       }
     } finally {
       rl.close();
@@ -201,6 +225,7 @@ export async function startInitApp(): Promise<void> {
       defaultLocale: defaultLang,
       locales: localesConfig,
       localePath: localeDirectory,
+      keyLength,
       ...(activeStyle ? { style: activeStyle } : {}),
     };
 
