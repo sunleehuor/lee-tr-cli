@@ -2,7 +2,7 @@ import path from 'path';
 import { IConfig } from '../common/data/types/config';
 import { LanguageCode } from '../common/data/types/lang';
 import { flattenObject, getValueByPath, setValue } from '../common/helper/add';
-import { writeFile } from '../common/helper/file';
+import { readJsonFile, readYamlFile, writeFile } from '../common/helper/file';
 import { logger, loggerError, loggerWarning } from '../common/helper/logger';
 import { getTranslate } from '../common/helper/translate';
 
@@ -23,7 +23,13 @@ export async function startSyncApp(configJson: IConfig): Promise<void> {
 
   let defaultData: Record<string, any> = {};
   try {
-    defaultData = (await import(defaultFilePath))?.default || {};
+    if (configJson.type === 'json') {
+      defaultData = readJsonFile(defaultFilePath) || {};
+    } else if (configJson.type === 'yaml' || configJson.type === 'yml') {
+      defaultData = readYamlFile(defaultFilePath) || {};
+    } else {
+      defaultData = (await import(defaultFilePath))?.default || {};
+    }
   } catch (e: any) {
     loggerError(`Failed to load default locale from "${defaultFilePath}": ${e?.message}`);
     process.exit(1);
@@ -67,7 +73,13 @@ export async function startSyncApp(configJson: IConfig): Promise<void> {
     let targetData: Record<string, any> = {};
 
     try {
-      targetData = (await import(targetFilePath))?.default || {};
+      if (configJson.type === 'json') {
+        targetData = readJsonFile(targetFilePath) || {};
+      } else if (configJson.type === 'yaml' || configJson.type === 'yml') {
+        targetData = readYamlFile(targetFilePath) || {};
+      } else {
+        targetData = (await import(targetFilePath))?.default || {};
+      }
     } catch {
       targetData = {};
     }
@@ -113,7 +125,7 @@ export async function startSyncApp(configJson: IConfig): Promise<void> {
 
     // Write updated target locale file
     try {
-      await writeFile(configJson.type, targetFilePath, targetData);
+      await writeFile(configJson.type, targetFilePath, targetData, configJson.style);
       logger(`Synchronized ${missingItems.length} key(s) into "${targetLocale.file}" ✅`);
       totalKeysAdded += missingItems.length;
     } catch (e: any) {

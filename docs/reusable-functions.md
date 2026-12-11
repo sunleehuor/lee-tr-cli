@@ -105,6 +105,9 @@ Asynchronously imports and returns the ESM-only `clipboardy` package in a Common
 ### `readJsonFile(path: string): any`
 Reads a UTF-8 JSON file and parses it. Returns `undefined` on failure.
 
+### `readYamlFile(path: string): any`
+Safely reads and parses a YAML file with core schema protection against code execution and prototype pollution. Returns an empty object `{}` or parsed object on success, and `undefined` on failure.
+
 ### `readTextFile(path: string): Promise<string>`
 Reads a UTF-8 text file asynchronously using `fs.promises.readFile`.
 
@@ -115,10 +118,10 @@ Asynchronously checks whether a given file exists using `fs.promises.access`.
 Synchronously checks whether a given file exists using `fs.existsSync`.
 
 ### `getSampleFile(type: TConfigType): Promise<any>`
-Returns default empty structures based on configuration file type (`json`, `commonjs`, `module`).
+Returns default empty structures based on configuration file type (`json`, `commonjs`, `module`, `yaml`, `yml`).
 
 ### `writeFile(type: TConfigType, path: string, text: Record<any, any>): Promise<void>`
-Formats and writes a translation object to a file matching the target format (`json`, `module`, or `commonjs`).
+Formats and writes a translation object to a file matching the target format (`json`, `module`, `commonjs`, `yaml`, or `yml`).
 
 ### `writeTempFile(path: string, text: any): Promise<void>`
 Writes temporary JSON snapshot data for rollback/backup purposes asynchronously.
@@ -140,6 +143,8 @@ Returns the expected file extension for a configuration type:
 - `'json'` ➔ `'json'`
 - `'commonjs'` ➔ `'js'`
 - `'module'` ➔ `'ts'`
+- `'yaml'` ➔ `'yaml'`
+- `'yml'` ➔ `'yml'`
 
 ---
 

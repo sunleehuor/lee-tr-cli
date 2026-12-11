@@ -2,7 +2,7 @@ import path from 'path';
 import { IConfig } from '../data/types/config';
 import { LANGUAGE_CODES, LanguageCode } from '../data/types/lang';
 import { isFileExisting } from './file';
-import { loggerError } from './logger';
+import { loggerError, loggerWarning } from './logger';
 
 export interface IValidationResult {
   isValid: boolean;
@@ -27,7 +27,7 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
     return false;
   }
 
-  const validTypes = ['commonjs', 'module', 'json'];
+  const validTypes = ['commonjs', 'module', 'json', 'yaml', 'yml'];
   if (!validTypes.includes(config.type)) {
     loggerError(`Configuration error: "type" must be one of: ${validTypes.join(', ')}.`);
     return false;
@@ -37,6 +37,14 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
   if (!config.localePath) {
     loggerError('Configuration error: "localePath" is missing.');
     return false;
+  }
+
+  // Validate optional key length
+  if (config.keyLength !== undefined) {
+    if (typeof config.keyLength !== 'number' || !Number.isInteger(config.keyLength) || config.keyLength < 1) {
+      loggerError('Configuration error: "keyLength" must be a positive integer.');
+      return false;
+    }
   }
 
   // Validate locales list
@@ -67,7 +75,8 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
       const isMatch =
         (config.type === 'json' && locale.file.endsWith('.json')) ||
         (config.type === 'commonjs' && (locale.file.endsWith('.js') || locale.file.endsWith('.cjs'))) ||
-        (config.type === 'module' && (locale.file.endsWith('.ts') || locale.file.endsWith('.js') || locale.file.endsWith('.mjs')));
+        (config.type === 'module' && (locale.file.endsWith('.ts') || locale.file.endsWith('.js') || locale.file.endsWith('.mjs'))) ||
+        ((config.type === 'yaml' || config.type === 'yml') && (locale.file.endsWith('.yaml') || locale.file.endsWith('.yml')));
 
       if (!isMatch) {
         loggerError(`File format mismatch: File "${locale.file}" does not match configured type "${config.type}".`);
@@ -76,6 +85,55 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
     } catch {
       loggerError(`Failed to access locale file: "${fullFilePath}".`);
       return false;
+    }
+  }
+
+  // Validate optional style configuration
+  if (config.style !== undefined) {
+    if (typeof config.style !== 'object' || config.style === null || Array.isArray(config.style)) {
+      loggerError('Configuration error: "style" must be an object.');
+      return false;
+    }
+
+    const validKeyQuotes = ['single', 'double', 'none'];
+    if (config.style.keyQuote !== undefined && !validKeyQuotes.includes(config.style.keyQuote)) {
+      loggerError(`Configuration error: "style.keyQuote" must be one of: ${validKeyQuotes.join(', ')}.`);
+      return false;
+    }
+
+    const validValueQuotes = ['single', 'double'];
+    if (config.style.valueQuote !== undefined && !validValueQuotes.includes(config.style.valueQuote)) {
+      loggerError(`Configuration error: "style.valueQuote" must be one of: ${validValueQuotes.join(', ')}.`);
+      return false;
+    }
+
+    if (
+      config.style.indent !== undefined &&
+      (typeof config.style.indent !== 'number' || !Number.isInteger(config.style.indent) || config.style.indent < 1 || config.style.indent > 8)
+    ) {
+      loggerError('Configuration error: "style.indent" must be an integer between 1 and 8.');
+      return false;
+    }
+
+    const validTrailingCommas = ['none', 'es5', 'all'];
+    if (config.style.trailingComma !== undefined && !validTrailingCommas.includes(config.style.trailingComma)) {
+      loggerError(`Configuration error: "style.trailingComma" must be one of: ${validTrailingCommas.join(', ')}.`);
+      return false;
+    }
+
+    const validEndOfLines = ['lf', 'crlf', 'cr', 'auto'];
+    if (config.style.endOfLine !== undefined && !validEndOfLines.includes(config.style.endOfLine)) {
+      loggerError(`Configuration error: "style.endOfLine" must be one of: ${validEndOfLines.join(', ')}.`);
+      return false;
+    }
+
+    if (
+      config.type === 'json' &&
+      ((config.style.keyQuote && config.style.keyQuote !== 'double') ||
+        (config.style.valueQuote && config.style.valueQuote !== 'double') ||
+        (config.style.trailingComma && config.style.trailingComma !== 'none'))
+    ) {
+      loggerWarning('JSON format requires double quotes and no trailing commas; quote and trailingComma overrides will be ignored for "json" type.');
     }
   }
 

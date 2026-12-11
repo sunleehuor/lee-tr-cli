@@ -10,14 +10,14 @@ import {
   removeSpaceAndSpecialChar,
   textToNestedObject,
 } from '../common/helper/common';
-import { getBackupFilePath, getSampleFile, writeFile, writeTempFile } from '../common/helper/file';
+import { getBackupFilePath, getSampleFile, readJsonFile, readYamlFile, writeFile, writeTempFile } from '../common/helper/file';
 import { getClipBoardy } from '../common/helper/inject';
 import { logger, loggerError, loggerWarning } from '../common/helper/logger';
 import { getTranslate } from '../common/helper/translate';
 
 export async function startTApp(configJson: IConfig): Promise<void> {
   const clipboardy = await getClipBoardy();
-  const LIMIT_OF_TRANSLATE_KEYS = constant.LIMIT_OF_TRANSLATE_KEYS;
+  const keyLength = configJson.keyLength ?? constant.LIMIT_OF_TRANSLATE_KEYS;
   const defaultKeys = process.argv?.[3];
   let keys = '';
 
@@ -25,7 +25,7 @@ export async function startTApp(configJson: IConfig): Promise<void> {
   try {
     logger('Checking translation keys...');
     const rawKey = defaultKeys?.trim() ?? '';
-    const cleanKeys = removeSpaceAndSpecialChar(rawKey) || objectKey(await clipboardy.read());
+    const cleanKeys = removeSpaceAndSpecialChar(rawKey, keyLength) || objectKey(await clipboardy.read(), keyLength);
     keys = cleanKeys;
     logger('Translation keys verified.');
   } catch (e: any) {
@@ -40,9 +40,9 @@ export async function startTApp(configJson: IConfig): Promise<void> {
           text: keys,
         });
 
-    const afterSliceKey = defaultKeys ? afterTranslateKey : afterTranslateKey?.slice(0, LIMIT_OF_TRANSLATE_KEYS);
-    if (afterSliceKey) {
-      keys = afterSliceKey;
+    const sanitizedKey = removeSpaceAndSpecialChar(afterTranslateKey ?? keys, keyLength);
+    if (sanitizedKey) {
+      keys = sanitizedKey;
       logger(`Translation key: "${keys}"`);
     }
   } catch (e: any) {
@@ -58,7 +58,13 @@ export async function startTApp(configJson: IConfig): Promise<void> {
       const filePath = path.join(process.cwd(), configJson.localePath, locale.file);
       let text = undefined;
       try {
-        text = (await import(filePath))?.default;
+        if (configJson.type === 'json') {
+          text = readJsonFile(filePath);
+        } else if (configJson.type === 'yaml' || configJson.type === 'yml') {
+          text = readYamlFile(filePath);
+        } else {
+          text = (await import(filePath))?.default;
+        }
       } catch {}
 
       const backupPath = getBackupFilePath(locale.lang);
@@ -116,7 +122,7 @@ export async function startTApp(configJson: IConfig): Promise<void> {
   for (const [fileName, fileContent] of Object.entries(translate)) {
     try {
       const writePath = path.join(process.cwd(), configJson.localePath, fileName);
-      await writeFile(configJson.type, writePath, fileContent);
+      await writeFile(configJson.type, writePath, fileContent, configJson.style);
     } catch (e: any) {
       loggerError(`Failed saving "${fileName}": ${e?.message}`);
       await cleanup(configJson, 'ROLLBACK');

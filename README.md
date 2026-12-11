@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Automate multi-language translations and locale synchronization in seconds.</strong><br>
-  Built for modern web apps, CLI tools, and backend services. Supports <strong>TypeScript (ES Modules)</strong>, <strong>JSON</strong>, and <strong>CommonJS</strong>.
+  Built for modern web apps, CLI tools, mobile apps, and backend services. Supports <strong>TypeScript (ES Modules)</strong>, <strong>JSON</strong>, <strong>CommonJS</strong>, and <strong>YAML (.yaml / .yml)</strong>.
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 - **Translate from Clipboard**: Copy any phrase and run `lee-tr t <key>` to automatically translate and append to all target languages.
 - **Smart Key Sync**: Run `lee-tr sync` to detect and translate only missing keys without overwriting existing translations.
 - **Token Protection**: Preserves template interpolation variables like `{userName}`, `{{count}}`, and HTML tags without mangling.
-- **Native TypeScript Support**: Seamlessly works with `export default` in `.ts` files, standard `.json`, or `module.exports` in `.js`.
+- **Universal Format Support**: Seamlessly works with TypeScript `export default` in `.ts`, standard `.json`, CommonJS `module.exports` in `.js`, and modern **YAML** (`.yaml` / `.yml`).
 - **Atomic Rollback**: Automatic snapshot backups prevent file corruption if network fails or process terminates.
 
 ---
@@ -64,14 +64,18 @@ npx lee-tr init
 ```
 
 The wizard will prompt you:
-1. **Format Type**: `module` (TypeScript `.ts`), `json`, or `commonjs` (`.js`)
+1. **Format Type**: `module` (TypeScript `.ts`), `json`, `commonjs` (`.js`), or `yaml` (`.yaml` / `.yml`)
 2. **Directory**: e.g., `src/locales`
 3. **Primary Language**: e.g., `en`
 4. **Target Languages**: e.g., `km, ja, fr`
 
 *(Or initialize non-interactively using flags)*:
 ```bash
+# TypeScript (.ts)
 npx lee-tr init --yes --type=module --localePath=src/locales --defaultLocale=en --locales=km,ja
+
+# YAML (.yaml)
+npx lee-tr init --yes --type=yaml --localePath=locales --defaultLocale=en --locales=km,ja,fr
 ```
 
 This generates:
@@ -110,6 +114,19 @@ import en from './locales/en.json';
 import km from './locales/km.json';
 ```
 
+#### C. In YAML / Flutter / Ruby / next-intl Projects (`type: "yaml"` or `"yml"`)
+```yaml
+# locales/en.yaml
+common:
+  greeting: Hello
+  welcome: Welcome to our application
+user:
+  profile:
+    title: User Profile for {name}
+    notifications: You have {{count}} unread messages
+```
+Parse easily using standard YAML loaders (`yaml`, `js-yaml`, Flutter `l10n.yaml`, or Ruby `I18n`).
+
 ---
 
 ### Step 3: Add Scripts to `package.json`
@@ -141,6 +158,7 @@ Add shortcuts to your `package.json` scripts for team collaboration:
 3. `lee-tr` automatically:
    - Translates the clipboard text into all target languages (`km`, `ja`, etc.).
    - Converts `checkout.button.continue` into a nested object tree.
+   - Preserves camelCase key segments (`helloWorld` stays `helloWorld`), removes special characters, and limits each dot segment to `keyLength` (default `25`).
    - Deep-merges and updates all locale files on disk simultaneously!
 
 *(If you don't pass a key, `lee-tr t` automatically generates a clean camelCase key from your phrase!)*
@@ -211,7 +229,15 @@ The configuration file is stored at `lee-tr/config.json`:
     { "lang": "km", "file": "km.ts" },
     { "lang": "ja", "file": "ja.ts" }
   ],
-  "localePath": "src/locales"
+  "localePath": "src/locales",
+  "keyLength": 25,
+  "style": {
+    "keyQuote": "none",
+    "valueQuote": "single",
+    "indent": 2,
+    "trailingComma": "all",
+    "endOfLine": "auto"
+  }
 }
 ```
 
@@ -219,10 +245,25 @@ The configuration file is stored at `lee-tr/config.json`:
 
 | Field | Type | Description | Allowed Values |
 | :--- | :--- | :--- | :--- |
-| `type` | `string` | File format generated on disk. | `"module"` (`.ts`), `"json"` (`.json`), `"commonjs"` (`.js`) |
+| `type` | `string` | File format generated on disk. | `"module"` (`.ts`), `"json"` (`.json`), `"commonjs"` (`.js`), `"yaml"` (`.yaml`), `"yml"` (`.yml`) |
 | `defaultLocale` | `string` | Source language code used for sync and clipboard translation. | Any valid code (e.g. `"en"`, `"fr"`, `"ja"`) |
 | `locales` | `Array` | List of configured languages. Each item has `{ "lang": "...", "file": "..." }`. | Non-empty array |
 | `localePath` | `string` | Directory path relative to project root where translation files live. | e.g. `"src/locales"`, `"locales"` |
+| `keyLength` | `number` | *(Optional)* Maximum character length of each dot-separated key segment. Defaults to `25`. | Positive integer |
+| `style` | `object` | *(Optional)* Output formatting style for keys, values, indentation, commas, and line endings. | `{ keyQuote?, valueQuote?, indent?, trailingComma?, endOfLine? }` |
+
+### Style Options (`style`)
+
+| Option | Type | Default | Allowed Values | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyQuote` | `string` | `"double"` | `"single"`, `"double"`, `"none"` | Quote wrapper for object keys (`"none"` outputs unquoted keys like `greeting:` in TS/JS/YAML; invalid JS identifiers automatically fall back to quotes). |
+| `valueQuote` | `string` | `"double"` | `"single"`, `"double"` | Quote wrapper for string values (`'Hello'` vs `"Hello"`). |
+| `indent` | `number` | `2` | `1` – `8` | Number of spaces per indentation level. |
+| `trailingComma` | `string` | `"none"` | `"none"`, `"es5"`, `"all"` | Prettier-style trailing commas in multi-line JS/TS objects and arrays (`module` / `commonjs`). |
+| `endOfLine` | `string` | `"lf"` | `"lf"`, `"crlf"`, `"cr"`, `"auto"` | Line ending style (`"auto"` preserves the existing file's line ending, defaulting to LF for new files). |
+
+> [!NOTE]
+> For `"type": "json"`, the JSON specification strictly requires double quotes and no trailing commas, so `keyQuote`, `valueQuote`, and `trailingComma` overrides are ignored while `indent` and `endOfLine` are respected.
 
 ### Custom Config Location
 You can point to a custom configuration file in two ways:
@@ -242,7 +283,7 @@ You can point to a custom configuration file in two ways:
 
 | Command | Description | Common Flags |
 | :--- | :--- | :--- |
-| `lee-tr init` | Setup wizard to create config and initial locale files | `--yes`, `--type=...`, `--locales=...`, `--force` |
+| `lee-tr init` | Setup wizard to create config and initial locale files | `--yes`, `--type=...`, `--locales=...`, `--keyLength=...`, `--keyQuote=...`, `--valueQuote=...`, `--indent=...`, `--trailingComma=...`, `--endOfLine=...`, `--force` |
 | `lee-tr t [key]` | Translate clipboard content into all locales | `--filePath=...` |
 | `lee-tr sync [target]` | Compare and sync missing keys from default locale | `--dry-run`, `--filePath=...` |
 | `lee-tr add <locale>` | Translate full default locale into a brand-new language | `--filePath=...` |

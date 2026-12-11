@@ -5,7 +5,7 @@ import { IConfig } from '../common/data/types/config';
 import { LANGUAGE_CODES, LanguageCode } from '../common/data/types/lang';
 import { chunkArray, flattenObject, unFlattenObject } from '../common/helper/add';
 import { deepMerge } from '../common/helper/common';
-import { getLocaleExtension, isFileExisting, writeFile } from '../common/helper/file';
+import { getLocaleExtension, isFileExisting, readJsonFile, readYamlFile, writeFile } from '../common/helper/file';
 import { logger, loggerError } from '../common/helper/logger';
 import { translateNestedObject } from '../common/helper/translate';
 
@@ -37,8 +37,14 @@ export async function startAddApp(configJson: IConfig, configJsonPath: string): 
   // Read default locale values
   let defaultTranslate: Record<string, any> = {};
   try {
-    const res = (await import(defaultLangPath))?.default;
-    defaultTranslate = res || {};
+    if (configJson.type === 'json') {
+      defaultTranslate = readJsonFile(defaultLangPath) || {};
+    } else if (configJson.type === 'yaml' || configJson.type === 'yml') {
+      defaultTranslate = readYamlFile(defaultLangPath) || {};
+    } else {
+      const res = (await import(defaultLangPath))?.default;
+      defaultTranslate = res || {};
+    }
   } catch (e: any) {
     loggerError(`Failed to import reference locale from "${defaultLangPath}": ${e?.message}`);
     process.exit(1);
@@ -75,7 +81,7 @@ export async function startAddApp(configJson: IConfig, configJsonPath: string): 
 
   // Write new locale file
   try {
-    await writeFile(configJson.type, newLocaleFilePath, translateNewLang);
+    await writeFile(configJson.type, newLocaleFilePath, translateNewLang, configJson.style);
   } catch (e: any) {
     loggerError(`Failed to write new locale file: ${e?.message}`);
     process.exit(1);
