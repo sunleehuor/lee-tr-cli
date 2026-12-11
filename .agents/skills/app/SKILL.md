@@ -43,6 +43,7 @@ src/
 │   ├── init.ts                   # Wizard: create config + starter locale files (no config needed)
 │   ├── t.ts                      # Translate clipboard text into all locales
 │   ├── sync.ts                   # Fill missing keys from default locale into targets
+│   ├── sort.ts                   # Reorder target locale keys to match default locale
 │   ├── add.ts                    # Translate full default locale into a new language
 │   └── check.ts                  # Verify disk files vs config.json
 └── common/
@@ -58,6 +59,7 @@ src/
         ├── file.ts               # read/write/delete, formats, resolveConfigPath, backup paths
         ├── inject.ts             # getClipBoardy (dynamic import of ESM clipboardy)
         ├── logger.ts             # logger / loggerWarning / loggerError
+        ├── sort.ts               # sortObjectByReference (recursive key reordering)
         └── translate.ts          # getTranslate, maskVariables, unmaskVariables, translateNestedObject
 ```
 
@@ -73,7 +75,7 @@ src/
 3. `readJsonFile` → on failure log and `process.exit(1)`.
 4. `setupLifecycleHooks` registers `SIGINT`, `SIGTERM` (cleanup + exit 0) and `uncaughtException` (exit 1).
 5. `validateConfig` → `process.exit(1)` when invalid.
-6. Dispatch via switch: `t`, `add`, `check`, `sync`; unknown command → exit 1.
+6. Dispatch via switch: `t`, `sort`, `add`, `check`, `sync`; unknown command → exit 1.
 7. Log elapsed time with `process.hrtime`.
 
 ## Commands
@@ -105,12 +107,21 @@ Fill only missing / empty keys from `defaultLocale` into targets.
 - Existing translations are never overwritten; variables are masked/restored.
 - Optional target locale limits the run to one language.
 
+### `lee-tr sort [targetLocale]`
+Reorder every target locale so keys follow the `defaultLocale` key order.
+- Nested objects are sorted recursively; arrays are kept as-is.
+- Keys only present in a target are appended at the end of their object (no data loss).
+- The default locale file is left untouched.
+- `--dry-run` previews which locales would change; optional target limits the run to one language.
+
 ### `lee-tr add <locale>`
-Translate the entire default locale into a brand-new language.
-1. Validate locale against `LANGUAGE_CODES`.
-2. Flatten source, batch with `constant.PAGINATION.LIMIT` / `CONCURRENT`.
-3. `translateNestedObject(unFlattenObject([chunk]), locale)`, combine with `deepMerge`.
-4. Write new file and register the locale in config.
+Translate an entire existing reference locale into a brand-new language.
+1. Validate locale against `LANGUAGE_CODES`; reject if the file or config entry already exists.
+2. Read the reference locale from `locales[0].file` (the first entry — not necessarily `defaultLocale`).
+3. Flatten source, batch with `constant.PAGINATION.LIMIT` / `CONCURRENT`.
+4. `translateNestedObject(unFlattenObject([chunk]), locale)`, combine with `deepMerge`.
+5. Write `<locale>.<ext>` and append the locale to `config.json`; if the config write fails,
+   log the snippet to add manually.
 
 ### `lee-tr check`
 Scan `localePath`, diff physical files against config entries, report missing configs and orphan files.
@@ -153,15 +164,21 @@ Path default: `lee-tr/config.json`.
 - **logger.ts** — `logger` (`=====> `), `loggerWarning` (`⚠️ `), `loggerError` (`🛑 `). Never use raw `console.*` for CLI output.
 - **translate.ts** — `maskVariables` / `unmaskVariables` protect `{var}`, `{{count}}`, HTML tags;
   `getTranslate({ text, from?, to? })`; `translateNestedObject(data, targetLocale, sourceLocale?)`.
-- **config.ts** — `validateConfig(config)` checks type, localePath, locales, language codes, file existence.
+- **config.ts** — `validateConfig(config)` checks `type`, `localePath`, optional `keyLength` (positive int),
+  non-empty `locales`, supported `LANGUAGE_CODES`, file existence, extension/type match, and `style` values.
+  JSON rejects non-`double` quotes or trailing commas with a warning.
 - **inject.ts** — `getClipBoardy()` dynamic-imports ESM-only `clipboardy` under CommonJS.
 - **file.ts** — `readJsonFile`, `readYamlFile`, `readTextFile`, `isFileExisting`, `isFileExistingSync`,
   `getSampleFile`, `writeFile(type, path, data, style?)`, `writeTempFile`, `deleteFile`,
   `resolveConfigPath`, `getBackupFilePath`, `getConfigFromPackageJson`, `getLocaleExtension`.
 - **common.ts** — `objectKey(text, keyLength?)`, `removeSpaceAndSpecialChar(text, keyLength?)`
-  (alias `removeSpaceAndSpacialChar`), `isEnglish`, `textToNestedObject`, `hasKeyOrObject`, `deepMerge`, `cleanup`.
-  Key sanitization preserves single-token camelCase, camelizes spaces, strips special chars, and keeps dots as segments.
+  (alias `removeSpaceAndSpacialChar`), `isEnglish`, `textToNestedObject`, `hasKeyOrObject`, `deepMerge`, `cleanup`,
+  plus `wait(ms)` and `removeQuotesFromJsonKeys` (unused helpers).
+  Key sanitization preserves single-token camelCase, camelizes spaces, strips special chars, keeps dots as segments,
+  and applies `keyLength` per segment.
 - **add.ts** — `flattenObject`, `getValueByPath`, `setValue`, `chunkArray`, `unFlattenObject`.
+- **sort.ts** — `sortObjectByReference(target, reference)` recursively reorders keys to match a reference object,
+  appending target-only keys at the end and leaving arrays untouched.
 
 ## Coding rules (enforced)
 
@@ -181,7 +198,7 @@ Path default: `lee-tr/config.json`.
 
 ## Naming conventions
 
-- Files: `kebab-case` or `camelCase`; commands match sub-command (`t.ts`, `add.ts`, `check.ts`).
+- Files: `kebab-case` or `camelCase`; commands match sub-command (`t.ts`, `sort.ts`, `add.ts`, `check.ts`).
 - Interfaces: `IPascalCase` (`IConfig`, `IGetTranslate`). Types: `TPascalCase` or `PascalCase`
   (`TConfigType`, `LanguageCode`, `FlatItem`). Const arrays/objects: `UPPER_SNAKE_CASE` (`LANGUAGE_CODES`).
 - Functions/local vars: `camelCase`. Patterns: `start<Name>App`, `is<Condition>`/`has<Property>`,

@@ -19,6 +19,7 @@
 - **One-Command Setup**: Initialize your project localization in seconds with `lee-tr init`.
 - **Translate from Clipboard**: Copy any phrase and run `lee-tr t <key>` to automatically translate and append to all target languages.
 - **Smart Key Sync**: Run `lee-tr sync` to detect and translate only missing keys without overwriting existing translations.
+- **Key Order Sorting**: Run `lee-tr sort` to reorder every target locale so its keys follow the default locale's structure.
 - **Token Protection**: Preserves template interpolation variables like `{userName}`, `{{count}}`, and HTML tags without mangling.
 - **Universal Format Support**: Seamlessly works with TypeScript `export default` in `.ts`, standard `.json`, CommonJS `module.exports` in `.js`, and modern **YAML** (`.yaml` / `.yml`).
 - **Atomic Rollback**: Automatic snapshot backups prevent file corruption if network fails or process terminates.
@@ -139,6 +140,7 @@ Add shortcuts to your `package.json` scripts for team collaboration:
     "tr": "lee-tr t",
     "tr:sync": "lee-tr sync",
     "tr:dry": "lee-tr sync --dry-run",
+    "tr:sort": "lee-tr sort",
     "tr:check": "lee-tr check"
   }
 }
@@ -216,6 +218,27 @@ Verifies that all physical files in `src/locales/` match the registered locales 
 
 ---
 
+### Workflow E: Sort Keys to Match the Default Locale (`sort`)
+Keep every locale file in the same key order as your primary language:
+
+```bash
+# Preview which locales would be reordered
+npx lee-tr sort --dry-run
+
+# Reorder every target locale to match the default locale (en)
+npx lee-tr sort
+
+# Reorder only one target locale
+npx lee-tr sort km
+```
+
+- Uses the `defaultLocale` (e.g. `en`) as the source of truth for key order.
+- Sorts nested objects recursively; arrays are treated as values and never reordered.
+- Keys that exist only in a target locale are kept and appended at the end, so no data is lost.
+- The default locale file itself is left untouched.
+
+---
+
 ## ⚙️ 4. Configuration Reference
 
 The configuration file is stored at `lee-tr/config.json`:
@@ -286,6 +309,7 @@ You can point to a custom configuration file in two ways:
 | `lee-tr init` | Setup wizard to create config and initial locale files | `--yes`, `--type=...`, `--locales=...`, `--keyLength=...`, `--keyQuote=...`, `--valueQuote=...`, `--indent=...`, `--trailingComma=...`, `--endOfLine=...`, `--force` |
 | `lee-tr t [key]` | Translate clipboard content into all locales | `--filePath=...` |
 | `lee-tr sync [target]` | Compare and sync missing keys from default locale | `--dry-run`, `--filePath=...` |
+| `lee-tr sort [target]` | Reorder target locale keys to match the default locale order | `--dry-run`, `--filePath=...` |
 | `lee-tr add <locale>` | Translate full default locale into a brand-new language | `--filePath=...` |
 | `lee-tr check` | Verify consistency between files on disk and config | `--filePath=...` |
 

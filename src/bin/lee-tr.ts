@@ -11,6 +11,7 @@ import { logger, loggerError } from '../common/helper/logger';
 import { startAddApp } from '../command/add';
 import { startCheckApp } from '../command/check';
 import { startInitApp } from '../command/init';
+import { startSortApp } from '../command/sort';
 import { startSyncApp } from '../command/sync';
 import { startTApp } from '../command/t';
 
@@ -79,8 +80,11 @@ async function bootstrap(): Promise<void> {
     case 'sync':
       await startSyncApp(configJson);
       break;
+    case 'sort':
+      await startSortApp(configJson);
+      break;
     default:
-      loggerError(`Unknown command "${cmd ?? ''}". Available commands: t, add, check, sync, init.`);
+      loggerError(`Unknown command "${cmd ?? ''}". Available commands: t, sort, add, check, sync, init.`);
       process.exit(1);
   }
 
