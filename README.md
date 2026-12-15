@@ -274,7 +274,7 @@ The configuration file is stored at `lee-tr/config.json`:
 | `locales` | `Array` | List of configured languages. Each item has `{ "lang": "...", "file": "..." }`. | Non-empty array |
 | `localePath` | `string` | Directory path relative to project root where translation files live. | e.g. `"src/locales"`, `"locales"` |
 | `keyLength` | `number` | *(Optional)* Maximum character length of each dot-separated key segment. Defaults to `25`. | Positive integer |
-| `provider` | `string` | *(Optional)* Translation provider used by `t`, `sync`, and `add`. Defaults to `"bing-translate"`. Can be overridden per command with `--provider=...`. | `"bing-translate"`, `"google"` |
+| `provider` | `string` | *(Optional)* Translation provider used by `t`, `sync`, and `add`. Defaults to `"bing-translate"`. Can be overridden per command with `--provider=...`. With `"google"`, Chinese must use `"zh"` — `"zh-Hans"` / `"zh-Hant"` are not supported as separate targets. | `"bing-translate"`, `"google"` |
 | `style` | `object` | *(Optional)* Output formatting style for keys, values, indentation, commas, and line endings. | `{ keyQuote?, valueQuote?, indent?, trailingComma?, endOfLine? }` |
 
 ### Style Options (`style`)
@@ -289,6 +289,13 @@ The configuration file is stored at `lee-tr/config.json`:
 
 > [!NOTE]
 > For `"type": "json"`, the JSON specification strictly requires double quotes and no trailing commas, so `keyQuote`, `valueQuote`, and `trailingComma` overrides are ignored while `indent` and `endOfLine` are respected.
+
+> [!IMPORTANT]
+> **Google provider and Chinese (`zh`)**: Google Translate has a single Chinese target, `zh`. `zh-Hans` (Simplified) and `zh-Hant` (Traditional) are Bing-only codes and are **not** supported as separate languages with `--provider=google`.
+>
+> - With `--provider=google`, register Chinese once as `{ "lang": "zh", "file": "zh.ts" }` — never add both `zh-Hans` and `zh-Hant`.
+> - To keep both Chinese variants, use the default `"bing-translate"` provider.
+> - The output file name always follows `locales[].file`, so a Google `zh` locale can still be written to a file named e.g. `zh-Hans.ts`.
 
 ### Custom Config Location
 You can point to a custom configuration file in two ways:
@@ -314,6 +321,9 @@ You can point to a custom configuration file in two ways:
 | `lee-tr sort [target]` | Reorder target locale keys to match the default locale order | `--dry-run`, `--filePath=...` |
 | `lee-tr add <locale>` | Translate full default locale into a brand-new language | `--provider=bing-translate\|google`, `--filePath=...` |
 | `lee-tr check` | Verify consistency between files on disk and config | `--filePath=...` |
+
+> [!TIP]
+> Using `--provider=google`? Use the single code `zh` for Chinese. `zh-Hans` and `zh-Hant` only work with the default `bing-translate` provider.
 
 ---
 
