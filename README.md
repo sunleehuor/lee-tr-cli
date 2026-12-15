@@ -254,6 +254,7 @@ The configuration file is stored at `lee-tr/config.json`:
   ],
   "localePath": "src/locales",
   "keyLength": 25,
+  "provider": "bing-translate",
   "style": {
     "keyQuote": "none",
     "valueQuote": "single",
@@ -273,6 +274,7 @@ The configuration file is stored at `lee-tr/config.json`:
 | `locales` | `Array` | List of configured languages. Each item has `{ "lang": "...", "file": "..." }`. | Non-empty array |
 | `localePath` | `string` | Directory path relative to project root where translation files live. | e.g. `"src/locales"`, `"locales"` |
 | `keyLength` | `number` | *(Optional)* Maximum character length of each dot-separated key segment. Defaults to `25`. | Positive integer |
+| `provider` | `string` | *(Optional)* Translation provider used by `t`, `sync`, and `add`. Defaults to `"bing-translate"`. Can be overridden per command with `--provider=...`. | `"bing-translate"`, `"google"` |
 | `style` | `object` | *(Optional)* Output formatting style for keys, values, indentation, commas, and line endings. | `{ keyQuote?, valueQuote?, indent?, trailingComma?, endOfLine? }` |
 
 ### Style Options (`style`)
@@ -307,10 +309,10 @@ You can point to a custom configuration file in two ways:
 | Command | Description | Common Flags |
 | :--- | :--- | :--- |
 | `lee-tr init` | Setup wizard to create config and initial locale files | `--yes`, `--type=...`, `--locales=...`, `--keyLength=...`, `--keyQuote=...`, `--valueQuote=...`, `--indent=...`, `--trailingComma=...`, `--endOfLine=...`, `--force` |
-| `lee-tr t [key]` | Translate clipboard content into all locales | `--filePath=...` |
-| `lee-tr sync [target]` | Compare and sync missing keys from default locale | `--dry-run`, `--filePath=...` |
+| `lee-tr t [key]` | Translate clipboard content into all locales | `--provider=bing-translate\|google`, `--filePath=...` |
+| `lee-tr sync [target]` | Compare and sync missing keys from default locale | `--dry-run`, `--provider=bing-translate\|google`, `--filePath=...` |
 | `lee-tr sort [target]` | Reorder target locale keys to match the default locale order | `--dry-run`, `--filePath=...` |
-| `lee-tr add <locale>` | Translate full default locale into a brand-new language | `--filePath=...` |
+| `lee-tr add <locale>` | Translate full default locale into a brand-new language | `--provider=bing-translate\|google`, `--filePath=...` |
 | `lee-tr check` | Verify consistency between files on disk and config | `--filePath=...` |
 
 ---

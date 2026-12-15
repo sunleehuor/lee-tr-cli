@@ -1,14 +1,15 @@
 import path from 'path';
-import { IConfig } from '../common/data/types/config';
+import { IConfig, TTranslateProvider } from '../common/data/types/config';
 import { LanguageCode } from '../common/data/types/lang';
 import { flattenObject, getValueByPath, setValue } from '../common/helper/add';
+import { getPositionalArgument } from '../common/helper/command';
 import { readJsonFile, readYamlFile, writeFile } from '../common/helper/file';
 import { logger, loggerError, loggerWarning } from '../common/helper/logger';
 import { getTranslate } from '../common/helper/translate';
 
-export async function startSyncApp(configJson: IConfig): Promise<void> {
+export async function startSyncApp(configJson: IConfig, provider: TTranslateProvider = 'bing-translate'): Promise<void> {
   const isDryRun = process.argv.includes('--dry-run');
-  const specifiedTarget = process.argv?.[3]?.startsWith('--') ? undefined : process.argv?.[3];
+  const specifiedTarget = getPositionalArgument();
 
   // 1. Identify primary/default locale
   const defaultLocaleCode = configJson.defaultLocale || configJson.locales[0]?.lang;
@@ -113,6 +114,7 @@ export async function startSyncApp(configJson: IConfig): Promise<void> {
           text: item.value,
           from: defaultLocaleCode as LanguageCode,
           to: targetLocale.lang,
+          provider,
         });
 
         setValue(targetData, item.path, translated ?? item.value);

@@ -1,5 +1,5 @@
 import path from 'path';
-import { IConfig } from '../data/types/config';
+import { IConfig, TRANSLATE_PROVIDERS } from '../data/types/config';
 import { LANGUAGE_CODES, LanguageCode } from '../data/types/lang';
 import { isFileExisting } from './file';
 import { loggerError, loggerWarning } from './logger';
@@ -45,6 +45,12 @@ export async function validateConfig(config: IConfig): Promise<boolean> {
       loggerError('Configuration error: "keyLength" must be a positive integer.');
       return false;
     }
+  }
+
+  // Validate optional translation provider
+  if (config.provider !== undefined && !TRANSLATE_PROVIDERS.includes(config.provider)) {
+    loggerError(`Configuration error: "provider" must be one of: ${TRANSLATE_PROVIDERS.join(', ')}.`);
+    return false;
   }
 
   // Validate locales list

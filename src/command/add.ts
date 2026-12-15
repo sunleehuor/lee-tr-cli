@@ -1,16 +1,21 @@
 import fs from 'fs';
 import path from 'path';
 import constant from '../common/data/constant';
-import { IConfig } from '../common/data/types/config';
+import { IConfig, TTranslateProvider } from '../common/data/types/config';
 import { LANGUAGE_CODES, LanguageCode } from '../common/data/types/lang';
 import { chunkArray, flattenObject, unFlattenObject } from '../common/helper/add';
+import { getPositionalArgument } from '../common/helper/command';
 import { deepMerge } from '../common/helper/common';
 import { getLocaleExtension, isFileExisting, readJsonFile, readYamlFile, writeFile } from '../common/helper/file';
 import { logger, loggerError } from '../common/helper/logger';
 import { translateNestedObject } from '../common/helper/translate';
 
-export async function startAddApp(configJson: IConfig, configJsonPath: string): Promise<void> {
-  const locale = process.argv?.[3] as LanguageCode;
+export async function startAddApp(
+  configJson: IConfig,
+  configJsonPath: string,
+  provider: TTranslateProvider = 'bing-translate'
+): Promise<void> {
+  const locale = getPositionalArgument() as LanguageCode;
   const defaultLangPath = path.resolve(process.cwd(), configJson.localePath, configJson?.locales?.[0]?.file);
   const extension = getLocaleExtension(configJson.type);
 
@@ -58,7 +63,7 @@ export async function startAddApp(configJson: IConfig, configJsonPath: string): 
   const pages = chunkArray(flattedObjectValue, constant.PAGINATION.LIMIT).filter((d) => d?.length);
 
   const concurrentTranslate = pages.map((pageChunk) => {
-    return translateNestedObject(unFlattenObject([pageChunk]), locale);
+    return translateNestedObject(unFlattenObject([pageChunk]), locale, 'auto-detect', provider);
   });
 
   const results: Record<string, any>[] = [];

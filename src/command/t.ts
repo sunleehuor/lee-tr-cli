@@ -1,6 +1,7 @@
 import path from 'path';
 import constant from '../common/data/constant';
-import { IConfig } from '../common/data/types/config';
+import { IConfig, TTranslateProvider } from '../common/data/types/config';
+import { getPositionalArgument } from '../common/helper/command';
 import {
   cleanup,
   deepMerge,
@@ -15,10 +16,10 @@ import { getClipBoardy } from '../common/helper/inject';
 import { logger, loggerError, loggerWarning } from '../common/helper/logger';
 import { getTranslate } from '../common/helper/translate';
 
-export async function startTApp(configJson: IConfig): Promise<void> {
+export async function startTApp(configJson: IConfig, provider: TTranslateProvider = 'bing-translate'): Promise<void> {
   const clipboardy = await getClipBoardy();
   const keyLength = configJson.keyLength ?? constant.LIMIT_OF_TRANSLATE_KEYS;
-  const defaultKeys = process.argv?.[3];
+  const defaultKeys = getPositionalArgument();
   let keys = '';
 
   // 1. Resolve and sanitize translation key
@@ -38,6 +39,7 @@ export async function startTApp(configJson: IConfig): Promise<void> {
       ? keys
       : await getTranslate({
           text: keys,
+          provider,
         });
 
     const sanitizedKey = removeSpaceAndSpecialChar(afterTranslateKey ?? keys, keyLength);
@@ -102,6 +104,7 @@ export async function startTApp(configJson: IConfig): Promise<void> {
         text: value,
         from: 'auto-detect',
         to: locale.lang,
+        provider,
       });
 
       const translateKeysValue = textToNestedObject(keys, valueTran ?? value);

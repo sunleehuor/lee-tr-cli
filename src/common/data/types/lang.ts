@@ -16,7 +16,7 @@ export const LANGUAGE_CODES = [
   "sd", "si", "sk", "sl", "so", "es", "su", "sw", "sv", "ty", "tgk",
   "ta", "tt", "te", "tet", "th", "bo", "ti", "tpi", "to", "tr", "tk",
   "uk", "hsb", "ur", "ug", "uz", "vec", "vi", "war", "cy", "xh", "ydd",
-  "yo", "yua", "zu"
+  "yo", "yua", "zu", "zh"
 ] as const;
 
 export type LanguageCode = typeof LANGUAGE_CODES[number];

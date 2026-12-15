@@ -14,3 +14,13 @@ export function getValueOfCommand(command: string): string | undefined {
   }
   return undefined;
 }
+
+/**
+ * Returns the first positional argument after the sub-command, ignoring flags such as `--provider=google`.
+ *
+ * @returns The first positional argument, or undefined if none was provided.
+ */
+export function getPositionalArgument(): string | undefined {
+  const args = process.argv.slice(3);
+  return args.find((arg) => !arg.startsWith('-'));
+}

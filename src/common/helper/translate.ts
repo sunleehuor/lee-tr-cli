@@ -1,4 +1,6 @@
-import { translate } from 'bing-translate-api';
+import { translate as bingTranslate } from 'bing-translate-api';
+import googleTranslate from 'translate';
+import { TTranslateProvider, TRANSLATE_PROVIDERS } from '../data/types/config';
 import { LanguageCode } from '../data/types/lang';
 import { loggerError } from './logger';
 
@@ -6,6 +8,7 @@ export interface IGetTranslate {
   text: string;
   from?: LanguageCode;
   to?: LanguageCode;
+  provider?: TTranslateProvider;
 }
 
 export interface IMaskResult {
@@ -44,14 +47,29 @@ export function unmaskVariables(text: string, variables: Record<string, string>)
   return result;
 }
 
-export async function getTranslate({ text, from = 'auto-detect', to = 'en' }: IGetTranslate): Promise<string | undefined> {
+export async function getTranslate({
+  text,
+  from = 'auto-detect',
+  to = 'en',
+  provider = 'bing-translate',
+}: IGetTranslate): Promise<string | undefined> {
+  if (!TRANSLATE_PROVIDERS.includes(provider)) {
+    throw new Error(`Unsupported translation provider "${provider}". Allowed values: ${TRANSLATE_PROVIDERS.join(', ')}.`);
+  }
+
   try {
     const { maskedText, variables } = maskVariables(text);
     const hasVariables = Object.keys(variables).length > 0;
     const textToSend = hasVariables ? maskedText : text;
 
-    const tran = await translate(textToSend, from, to);
-    const rawResult = tran?.translation;
+    let rawResult: string | undefined;
+    if (provider === 'google') {
+      rawResult = await googleTranslate(textToSend, to);
+    } else {
+      const tran = await bingTranslate(textToSend, from, to);
+      rawResult = tran?.translation;
+    }
+
     if (!rawResult) return undefined;
 
     return hasVariables ? unmaskVariables(rawResult, variables) : rawResult;
@@ -67,7 +85,8 @@ export async function getTranslate({ text, from = 'auto-detect', to = 'en' }: IG
 export async function translateNestedObject(
   data: Record<string, any>,
   targetLocale: LanguageCode,
-  sourceLocale: LanguageCode = 'auto-detect'
+  sourceLocale: LanguageCode = 'auto-detect',
+  provider: TTranslateProvider = 'bing-translate'
 ): Promise<Record<string, any>> {
   async function translateObject(obj: any): Promise<any> {
     const result: any = Array.isArray(obj) ? [] : {};
@@ -79,6 +98,7 @@ export async function translateNestedObject(
             text: value,
             from: sourceLocale,
             to: targetLocale,
+            provider,
           });
 
           result[key] = translated ?? value;
