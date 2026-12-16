@@ -1,8 +1,9 @@
 import path from 'path';
 import constant from '../data/constant';
-import { IConfig } from '../data/types/config';
+import { IConfig, TTranslateProvider } from '../data/types/config';
 import { getBackupFilePath, isFileExisting, readJsonFile, writeFile } from './file';
 import { loggerError, loggerWarning } from './logger';
+import { getTranslate } from './translate';
 
 /**
  * Joins words into camelCase. A single-token segment is returned unchanged so
@@ -149,4 +150,22 @@ export function deepMerge(target: Record<string, any>, source: Record<string, an
 
 export function isEnglish(text: string): boolean {
   return /^[A-Za-z0-9\s.,!?'"():;@#$%^&*+=/_\-`~[\]{}<>|\\]*$/.test(text);
+}
+
+/**
+ * Sanitizes a key passed as a command argument, translating non-English keys to English
+ * before applying the `keyLength` limit per dot segment.
+ */
+export async function resolveCommandKey(
+  rawKey: string,
+  keyLength: number = constant.LIMIT_OF_TRANSLATE_KEYS,
+  provider: TTranslateProvider = 'bing-translate'
+): Promise<string> {
+  const sanitized = removeSpaceAndSpecialChar(rawKey, keyLength);
+  if (!sanitized || isEnglish(sanitized)) {
+    return sanitized;
+  }
+
+  const translated = await getTranslate({ text: sanitized, provider });
+  return removeSpaceAndSpecialChar(translated ?? sanitized, keyLength) || sanitized;
 }

@@ -18,6 +18,8 @@
 
 - **One-Command Setup**: Initialize your project localization in seconds with `lee-tr init`.
 - **Translate from Clipboard**: Copy any phrase and run `lee-tr t <key>` to automatically translate and append to all target languages.
+- **Change Existing Values**: Run `lee-tr change <key>` with new clipboard text to update an existing key across all locales.
+- **Delete Keys**: Run `lee-tr delete <key>` to remove a key from all locales (with `--dry-run` preview).
 - **Smart Key Sync**: Run `lee-tr sync` to detect and translate only missing keys without overwriting existing translations.
 - **Key Order Sorting**: Run `lee-tr sort` to reorder every target locale so its keys follow the default locale's structure.
 - **Token Protection**: Preserves template interpolation variables like `{userName}`, `{{count}}`, and HTML tags without mangling.
@@ -239,6 +241,39 @@ npx lee-tr sort km
 
 ---
 
+### Workflow F: Change an Existing Translation (`change`)
+Copy the new phrase to your clipboard, then pass the existing key on the command (the key is never read from the clipboard):
+
+```bash
+npx lee-tr change checkout.button.continue
+```
+
+- The key is required and sanitized the same way as `t` (non-English keys are translated to English).
+- The clipboard text is translated into every locale where the key already exists; missing locales are skipped with a warning.
+- Fails with no writes if the key does not exist in any configured locale.
+
+---
+
+### Workflow G: Delete a Translation (`delete`)
+Pass the key to remove across all configured locales (including the default locale):
+
+```bash
+# Preview which locales would lose the key
+npx lee-tr delete checkout.button.continue --dry-run
+
+# Delete from every locale
+npx lee-tr delete checkout.button.continue
+
+# Delete from a single locale only
+npx lee-tr delete checkout.button.continue km
+```
+
+- The key is required and sanitized the same way as `t` (non-English keys are translated to English).
+- Empty parent objects left behind after deletion are pruned automatically.
+- Fails with no writes if the key does not exist in any targeted locale.
+
+---
+
 ## ⚙️ 4. Configuration Reference
 
 The configuration file is stored at `lee-tr/config.json`:
@@ -317,6 +352,8 @@ You can point to a custom configuration file in two ways:
 | :--- | :--- | :--- |
 | `lee-tr init` | Setup wizard to create config and initial locale files | `--yes`, `--type=...`, `--locales=...`, `--keyLength=...`, `--keyQuote=...`, `--valueQuote=...`, `--indent=...`, `--trailingComma=...`, `--endOfLine=...`, `--force` |
 | `lee-tr t [key]` | Translate clipboard content into all locales | `--provider=bing-translate\|google`, `--filePath=...` |
+| `lee-tr change <key>` | Replace an existing key's value with translated clipboard content | `--provider=bing-translate\|google`, `--filePath=...` |
+| `lee-tr delete <key> [target]` | Delete a key from all locales or one target locale | `--dry-run`, `--provider=bing-translate\|google`, `--filePath=...` |
 | `lee-tr sync [target]` | Compare and sync missing keys from default locale | `--dry-run`, `--provider=bing-translate\|google`, `--filePath=...` |
 | `lee-tr sort [target]` | Reorder target locale keys to match the default locale order | `--dry-run`, `--filePath=...` |
 | `lee-tr add <locale>` | Translate full default locale into a brand-new language | `--provider=bing-translate\|google`, `--filePath=...` |

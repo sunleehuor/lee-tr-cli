@@ -9,7 +9,9 @@ import { validateConfig } from '../common/helper/config';
 import { readJsonFile, resolveConfigPath } from '../common/helper/file';
 import { logger, loggerError } from '../common/helper/logger';
 import { startAddApp } from '../command/add';
+import { startChangeApp } from '../command/change';
 import { startCheckApp } from '../command/check';
+import { startDeleteApp } from '../command/delete';
 import { startInitApp } from '../command/init';
 import { startSortApp } from '../command/sort';
 import { startSyncApp } from '../command/sync';
@@ -92,6 +94,12 @@ async function bootstrap(): Promise<void> {
     case 't':
       await startTApp(configJson, provider);
       break;
+    case 'change':
+      await startChangeApp(configJson, provider);
+      break;
+    case 'delete':
+      await startDeleteApp(configJson, provider);
+      break;
     case 'add':
       await startAddApp(configJson, configFilePath, provider);
       break;
@@ -105,7 +113,9 @@ async function bootstrap(): Promise<void> {
       await startSortApp(configJson);
       break;
     default:
-      loggerError(`Unknown command "${cmd ?? ''}". Available commands: t, sort, add, check, sync, init.`);
+      loggerError(
+        `Unknown command "${cmd ?? ''}". Available commands: t, change, delete, sort, add, check, sync, init.`
+      );
       process.exit(1);
   }
 
