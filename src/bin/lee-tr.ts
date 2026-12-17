@@ -2,17 +2,39 @@
 
 import path from 'path';
 import constant from '../common/data/constant';
-import { IConfig } from '../common/data/types/config';
+import { IConfig, TRANSLATE_PROVIDERS, TTranslateProvider } from '../common/data/types/config';
 import { getValueOfCommand } from '../common/helper/command';
 import { cleanup } from '../common/helper/common';
 import { validateConfig } from '../common/helper/config';
 import { readJsonFile, resolveConfigPath } from '../common/helper/file';
 import { logger, loggerError } from '../common/helper/logger';
 import { startAddApp } from '../command/add';
+import { startChangeApp } from '../command/change';
 import { startCheckApp } from '../command/check';
+import { startDeleteApp } from '../command/delete';
 import { startInitApp } from '../command/init';
+import { startSortApp } from '../command/sort';
 import { startSyncApp } from '../command/sync';
 import { startTApp } from '../command/t';
+
+function resolveTranslateProvider(configJson: IConfig): TTranslateProvider {
+  const providerFlag = constant.COMMAND.PROVIDER;
+  const hasProviderFlag = process.argv.some((arg) => arg === providerFlag || arg.startsWith(`${providerFlag}=`));
+
+  if (hasProviderFlag) {
+    const rawProvider = getValueOfCommand(providerFlag);
+    const normalized = rawProvider?.trim().toLowerCase() as TTranslateProvider | undefined;
+    if (!normalized || !TRANSLATE_PROVIDERS.includes(normalized)) {
+      loggerError(
+        `Invalid ${providerFlag} "${rawProvider ?? ''}". Allowed values: ${TRANSLATE_PROVIDERS.join(', ')}.`
+      );
+      process.exit(1);
+    }
+    return normalized;
+  }
+
+  return configJson.provider ?? 'bing-translate';
+}
 
 function setupLifecycleHooks(configFilePath: string): void {
   const configJson = readJsonFile(configFilePath) as IConfig;
@@ -65,22 +87,35 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   }
 
+  const provider = resolveTranslateProvider(configJson);
+
   // Dispatch command
   switch (cmd) {
     case 't':
-      await startTApp(configJson);
+      await startTApp(configJson, provider);
+      break;
+    case 'change':
+      await startChangeApp(configJson, provider);
+      break;
+    case 'delete':
+      await startDeleteApp(configJson, provider);
       break;
     case 'add':
-      await startAddApp(configJson, configFilePath);
+      await startAddApp(configJson, configFilePath, provider);
       break;
     case 'check':
       await startCheckApp(configJson);
       break;
     case 'sync':
-      await startSyncApp(configJson);
+      await startSyncApp(configJson, provider);
+      break;
+    case 'sort':
+      await startSortApp(configJson);
       break;
     default:
-      loggerError(`Unknown command "${cmd ?? ''}". Available commands: t, add, check, sync, init.`);
+      loggerError(
+        `Unknown command "${cmd ?? ''}". Available commands: t, change, delete, sort, add, check, sync, init.`
+      );
       process.exit(1);
   }
 

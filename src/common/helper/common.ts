@@ -1,35 +1,49 @@
 import path from 'path';
 import constant from '../data/constant';
-import { IConfig } from '../data/types/config';
-import { getBackupFilePath, isFileExisting, writeFile } from './file';
+import { IConfig, TTranslateProvider } from '../data/types/config';
+import { getBackupFilePath, isFileExisting, readJsonFile, writeFile } from './file';
 import { loggerError, loggerWarning } from './logger';
+import { getTranslate } from './translate';
 
-export function objectKey(text: string): string {
-  text = text.replace(/\{.*?\}/g, '');
-  const formattedText = text
-    .replace(/[^\w\s]/g, '') // Remove special characters
-    .split(' ') // Split into words
+/**
+ * Joins words into camelCase. A single-token segment is returned unchanged so
+ * explicit keys such as `helloWorld` keep their existing casing.
+ */
+function camelizeWords(words: string[], preserveSingleToken: boolean): string {
+  if (words.length === 0) return '';
+  if (words.length === 1) return preserveSingleToken ? words[0] : words[0].toLowerCase();
+
+  return words
     .map((word, index) =>
-      index === 0 ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+      index === 0 ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1)
     )
-    .join(''); // Join without any spaces
-
-  return formattedText.slice(0, constant.LIMIT_OF_TRANSLATE_KEYS);
+    .join('');
 }
 
-export function removeSpaceAndSpecialChar(text: string): string {
+export function objectKey(text: string, keyLength: number = constant.LIMIT_OF_TRANSLATE_KEYS): string {
+  text = text.replace(/\{.*?\}/g, '');
+  const words = text.replace(/[^\w\s]/g, '').split(/\s+/).filter(Boolean); // Remove special characters
+  const formattedText = camelizeWords(words, false);
+
+  return formattedText.slice(0, keyLength);
+}
+
+export function removeSpaceAndSpecialChar(
+  text: string,
+  keyLength: number = constant.LIMIT_OF_TRANSLATE_KEYS
+): string {
   text = text.replace(/\{.*?\}/g, '');
   text = text.replace(/\.{2,}/g, '.'); // Collapse multiple dots into one
 
-  const formattedText = text
+  // Treat each dot segment as an independent key: preserve its casing and
+  // apply the key length limit per segment.
+  const segments = text
     .replace(/[^\w\s.]/g, '')
-    .split(' ')
-    .map((word, index) =>
-      index === 0 ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-    )
-    .join('');
+    .split('.')
+    .map((segment) => camelizeWords(segment.trim().split(/\s+/).filter(Boolean), true))
+    .filter(Boolean);
 
-  return formattedText.slice(0, constant.LIMIT_OF_TRANSLATE_KEYS);
+  return segments.map((segment) => segment.slice(0, keyLength)).join('.');
 }
 
 // Backward-compatible alias for the previous typo
@@ -51,13 +65,16 @@ export async function cleanup(config: IConfig, reason: string): Promise<void> {
 
       let text: any = undefined;
       try {
-        text = (await import(backupPath))?.default;
+        text = readJsonFile(backupPath);
+        if (!text) {
+          text = (await import(backupPath))?.default;
+        }
       } catch {}
 
       if (text) {
         const textJson = text && typeof text === 'object' ? text : {};
         const destPath = path.join(process.cwd(), config.localePath, locale.file);
-        await writeFile(config.type, destPath, textJson);
+        await writeFile(config.type, destPath, textJson, config.style);
       }
     }
     loggerWarning(`Cleanup triggered (reason: ${reason}). Restored locale files from snapshot.`);
@@ -133,4 +150,22 @@ export function deepMerge(target: Record<string, any>, source: Record<string, an
 
 export function isEnglish(text: string): boolean {
   return /^[A-Za-z0-9\s.,!?'"():;@#$%^&*+=/_\-`~[\]{}<>|\\]*$/.test(text);
+}
+
+/**
+ * Sanitizes a key passed as a command argument, translating non-English keys to English
+ * before applying the `keyLength` limit per dot segment.
+ */
+export async function resolveCommandKey(
+  rawKey: string,
+  keyLength: number = constant.LIMIT_OF_TRANSLATE_KEYS,
+  provider: TTranslateProvider = 'bing-translate'
+): Promise<string> {
+  const sanitized = removeSpaceAndSpecialChar(rawKey, keyLength);
+  if (!sanitized || isEnglish(sanitized)) {
+    return sanitized;
+  }
+
+  const translated = await getTranslate({ text: sanitized, provider });
+  return removeSpaceAndSpecialChar(translated ?? sanitized, keyLength) || sanitized;
 }

@@ -4,6 +4,7 @@ export default {
   DEFAULT_CONFIG_PATH: 'lee-tr/config.json',
   COMMAND: {
     CONFIG_FILE_PATH: '--filePath',
+    PROVIDER: '--provider',
   },
   FORMAT: {
     SPACE: 2,

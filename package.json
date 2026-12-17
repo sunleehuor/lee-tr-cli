@@ -35,7 +35,12 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "bing-translate-api": "^4.2.0",
-    "clipboardy": "^5.0.2"
+    "bing-translate-api": "^4.3.1",
+    "clipboardy": "^5.0.2",
+    "translate": "^3.1.1",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "is-unicode-supported": "npm:@socketregistry/is-unicode-supported@1.0.5"
   }
 }

@@ -52,6 +52,45 @@ export function getValueByPath(obj: Record<string, any>, path: string[]): any {
   return current;
 }
 
+/**
+ * Deletes the value at a dot path and prunes any parent objects left empty.
+ * Returns `true` when the key existed and was removed, otherwise `false`.
+ */
+export function deleteValueByPath(obj: Record<string, any>, path: string[]): boolean {
+  if (path.length === 0) return false;
+
+  const ancestors: Array<{ parent: Record<string, any>; key: string }> = [];
+  let current: any = obj;
+
+  for (let i = 0; i < path.length - 1; i++) {
+    const key = path[i];
+    if (current == null || typeof current !== 'object' || !(key in current)) {
+      return false;
+    }
+    ancestors.push({ parent: current, key });
+    current = current[key];
+  }
+
+  const leafKey = path[path.length - 1];
+  if (current == null || typeof current !== 'object' || !(leafKey in current)) {
+    return false;
+  }
+
+  delete current[leafKey];
+
+  while (ancestors.length > 0) {
+    const { parent, key } = ancestors.pop()!;
+    const parentValue = parent[key];
+    if (parentValue && typeof parentValue === 'object' && !Array.isArray(parentValue) && Object.keys(parentValue).length === 0) {
+      delete parent[key];
+    } else {
+      break;
+    }
+  }
+
+  return true;
+}
+
 export function unFlattenObject(flat: FlatItem[][]): Record<string, any> {
   const result: Record<string, any> = {};
 
