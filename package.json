@@ -1,7 +1,7 @@
 {
   "name": "lee-tr-cli",
-  "version": "1.0.9",
-  "homepage": "https://github.com/sunleehuor/lee-tr-demo",
+  "version": "1.1.8",
+  "homepage": "https://github.com/sunleehuor/lee-tr-cli/#README.md",
   "main": "index.js",
   "files": [
     "dist"
